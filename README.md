@@ -1,5 +1,7 @@
 # 🧠 Treinador de Memorização
 
+> ### 🌐 [▶ Acessar a Aplicação Online](https://fogacafernando.github.io/EnglishTraining/)
+
 Aplicação web para memorizar textos e discursos de forma progressiva, com foco em aprendizado ativo de idiomas. Cole um texto, recupere as palavras uma a uma e ouça a pronúncia.
 
 Tudo está em um único arquivo `index.html`, feito com HTML, CSS e JavaScript puro, sem dependências nem etapa de build.
@@ -22,7 +24,7 @@ Inglês (EUA e Reino Unido), português (Brasil), espanhol, francês, alemão e 
 
 ## 🚀 Como usar
 
-**[▶ Acessar a aplicação](https://SEU-USUARIO.github.io/treinador-de-memorizacao/)**
+Acesse diretamente pelo link no topo ou **[abra a aplicação aqui](https://fogacafernando.github.io/EnglishTraining/)**.
 
 Informe o título, escolha o idioma, cole o texto e clique em **Iniciar Treino**. Para rodar localmente, basta baixar o projeto e abrir o `index.html` no navegador.
 
@@ -41,7 +43,7 @@ Informe o título, escolha o idioma, cole o texto e clique em **Iniciar Treino**
 
 - O narrador do Google Tradutor usa um **endpoint não oficial**, que pode mudar ou deixar de funcionar sem aviso. Seu uso está sujeito aos termos do Google.
 - Esse narrador exige internet e envia ao Google o trecho a ser lido. Evite textos confidenciais.
-- Se ele falhar, a aplicação tenta usar a voz do navegador (Web Speech API).
+- Se ele falhar, a aplicação tenta usar o sintetizador de voz do navegador (Web Speech API).
 - Com o Google Tradutor, o destaque da palavra falada é estimado.
 
 ## 🛠️ Tecnologias
@@ -54,5 +56,5 @@ Informe o título, escolha o idioma, cole o texto e clique em **Iniciar Treino**
 
 ## 👤 Autor
 
-**Fernando de Melo Fogaça**
+**Fernando de Melo Fogaça**  
 Estudante de Desenvolvimento de Software Multiplataforma na Fatec Osasco.
