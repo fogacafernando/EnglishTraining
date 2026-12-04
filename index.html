@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090D16">
+<meta name="color-scheme" content="dark">
+<!-- O áudio do Google Tradutor é recusado quando a requisição envia o cabeçalho Referer -->
+<meta name="referrer" content="no-referrer">
+<title>Treinador de Memorização</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234F46E5'/%3E%3Ccircle cx='9' cy='16' r='3' fill='white'/%3E%3Ccircle cx='16' cy='16' r='3' fill='white'/%3E%3Ccircle cx='23' cy='16' r='3' fill='%2338BDF8'/%3E%3C/svg%3E">
+<style>
+/* ===================== Tokens ===================== */
+:root {
+  --bg: #090D16;
+  --surface: #111827;
+  --surface-2: #172033;
+  --border: #1F2937;
+  --border-strong: #334155;
+  --text: #F9FAFB;
+  --muted: #94A3B8;
+  --primary: #4F46E5;
+  --primary-2: #6366F1;
+  --cyan: #38BDF8;
+  --green: #34D399;
+  --red: #F87171;
+  --amber: #FBBF24;
+  --radius: 14px;
+  --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ===================== Base ===================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; }
+body {
+  background: radial-gradient(1000px 500px at 50% -10%, rgba(79,70,229,.18), transparent 70%), var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+  min-height: 42px;
+  padding: 8px 14px;
+  font-weight: 600;
+  font-size: .875rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s, border-color .15s, transform .1s, opacity .15s;
+}
+button:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-2); }
+button:active:not(:disabled) { transform: scale(.97); }
+button:disabled { opacity: .4; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-2)); border-color: var(--primary-2); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, var(--primary-2), var(--primary-2)); border-color: #818CF8; }
+.btn-danger { border-color: var(--red) !important; color: var(--red); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ===================== Setup ===================== */
+#setup { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+.hero { margin-bottom: 20px; }
+.hero h1 { font-size: clamp(1.5rem, 4.5vw, 2.1rem); letter-spacing: -.025em; line-height: 1.2; }
+.hero p { color: var(--muted); margin-top: 6px; max-width: 60ch; }
+.setup-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 880px) { .setup-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; } }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.panel h2 { font-size: .95rem; margin-bottom: 10px; }
+.field { display: block; margin-bottom: 14px; }
+.field > span { display: flex; justify-content: space-between; gap: 8px; font-size: .8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.input {
+  width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 11px 13px; font-size: 1rem; min-width: 0;
+}
+.input:focus { outline: none; border-color: var(--primary-2); box-shadow: 0 0 0 3px rgba(99,102,241,.25); }
+textarea.input { min-height: 240px; resize: vertical; line-height: 1.65; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions button { flex: 1 1 150px; min-height: 48px; }
+.library { display: grid; gap: 8px; }
+.item { display: flex; gap: 8px; min-width: 0; }
+.item .load { flex: 1; min-width: 0; text-align: left; background: var(--bg); padding: 10px 12px; }
+.item .load strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .load small { display: block; color: var(--muted); font-weight: 400; }
+.item .del { flex: none; color: var(--muted); }
+.empty { color: var(--muted); font-size: .85rem; }
+.side { display: grid; gap: 16px; min-width: 0; }
+
+/* ===================== Treino ===================== */
+#train { height: 100vh; height: 100dvh; max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 0; }
+.progress-head { flex: none; }
+.progress-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .82rem; }
+.progress-row .back { min-height: 34px; padding: 4px 10px; color: var(--muted); }
+.status { font-size: .68rem; font-weight: 800; letter-spacing: .08em; padding: 4px 9px; border-radius: 99px; background: rgba(99,102,241,.18); color: #A5B4FC; }
+.status.done { background: rgba(52,211,153,.16); color: var(--green); }
+.counter { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.percent { font-weight: 800; color: var(--cyan); font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
+.bar { height: 6px; background: var(--border); border-radius: 99px; margin-top: 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--cyan)); border-radius: inherit; transition: width .35s ease; }
+
+.toolbar { flex: none; display: grid; gap: 8px; }
+.tool-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tool-main button { padding: 6px; font-size: .8rem; line-height: 1.25; }
+button[aria-pressed="true"] { background: rgba(99,102,241,.22); border-color: var(--primary-2); color: #E0E7FF; }
+button.speaking { border-color: var(--cyan); color: var(--cyan); }
+.tool-sub { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { min-height: 32px; padding: 3px 10px; border-color: transparent; background: transparent; font-size: .78rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.sub-btns { display: flex; gap: 8px; }
+.sub-btns button { min-height: 40px; font-size: .78rem; padding: 4px 11px; }
+.options { display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: .8rem; color: var(--muted); }
+.voice { width: auto; max-width: 100%; flex: 1 1 150px; padding: 6px 8px; font-size: .8rem; }
+.opt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.notice { font-size: .8rem; color: var(--amber); background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.3); border-radius: 10px; padding: 8px 12px; }
+
+.card { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 16px 40px; position: relative; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.card h2 { font-size: clamp(1.1rem, 3.5vw, 1.5rem); line-height: 1.3; letter-spacing: -.01em; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.text { font-size: clamp(1.08rem, 2.8vw, 1.28rem); line-height: 2.35; }
+.text p { margin-bottom: 1.1em; }
+.chunk { display: inline-block; white-space: nowrap; max-width: 100%; }
+.chunk.long { display: inline; white-space: normal; overflow-wrap: anywhere; }
+.punct { color: #CBD5E1; }
+
+button.w {
+  display: inline-grid; place-items: center; vertical-align: baseline;
+  min-height: 0; padding: 0; margin: 0; border: 0 solid transparent; border-radius: 5px;
+  background: transparent; font-weight: 400; font-size: inherit; line-height: 1.55; max-width: 100%;
+  transition: background .2s, border-color .2s, box-shadow .2s, color .2s;
+}
+button.w > span { grid-area: 1 / 1; min-width: 0; }
+button.w .mask { display: none; letter-spacing: .04em; color: var(--muted); }
+button.w.hide { background: #1A2438; border: 1px solid #2B3852; border-radius: 7px; padding: 0 5px; margin: 0 1px; }
+button.w.hide:hover { border-color: var(--primary-2); background: #222E4A; }
+button.w.hide .mask { display: block; }
+button.w.hide .real { visibility: hidden; }
+button.w.hide .mask b { color: var(--cyan); font-weight: 700; }
+button.w.next { border-color: var(--primary-2); box-shadow: 0 0 0 2px rgba(99,102,241,.3); }
+button.w:not(.hide):hover:not(.said) { background: rgba(148,163,184,.14); }
+button.w.reveal .real { animation: reveal .34s cubic-bezier(.2,.8,.3,1.3); }
+button.w.said, button.w.said:hover { background: rgba(56,189,248,.25); border-color: var(--cyan); box-shadow: 0 0 0 2px var(--cyan), 0 0 14px rgba(56,189,248,.45); }
+button.w.said .mask { color: var(--cyan); }
+button.w.ok { animation: ok .8s ease; }
+button.w.bad { animation: bad .45s ease; }
+@keyframes reveal { from { opacity: 0; transform: scale(.75); filter: blur(3px); } to { opacity: 1; transform: scale(1); filter: blur(0); } }
+@keyframes ok { 0%, 40% { background: rgba(52,211,153,.35); box-shadow: 0 0 0 2px var(--green); } }
+@keyframes bad { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-4px); background: rgba(248,113,113,.3); border-color: var(--red); } 40%, 80% { transform: translateX(4px); background: rgba(248,113,113,.3); border-color: var(--red); } }
+
+.footer { flex: none; display: grid; gap: 8px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.typing { display: grid; gap: 5px; }
+.typing-row { display: flex; gap: 8px; }
+.typing-row .input { flex: 1; }
+.typing .input.ok { border-color: var(--green); box-shadow: 0 0 0 3px rgba(52,211,153,.25); }
+.typing .input.bad { border-color: var(--red); box-shadow: 0 0 0 3px rgba(248,113,113,.25); animation: bad-input .35s; }
+@keyframes bad-input { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.feedback { font-size: .78rem; color: var(--muted); min-height: 1.2em; }
+.feedback.ok { color: var(--green); }
+.feedback.bad { color: var(--red); }
+#nextBtn { min-height: 56px; font-size: 1.1rem; font-weight: 750; border-radius: 14px; box-shadow: 0 8px 24px -10px var(--primary-2); }
+.secondary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.secondary button { padding: 6px 4px; font-size: .82rem; }
+.shortcuts { display: none; text-align: center; font-size: .72rem; color: var(--muted); }
+kbd { font-family: ui-monospace, monospace; font-size: .68rem; border: 1px solid var(--border-strong); border-radius: 5px; padding: 0 5px; }
+@media (hover: hover) and (min-width: 760px) { .shortcuts { display: block; } }
+@media (min-width: 760px) {
+  #train { padding: 18px 20px 0; gap: 12px; }
+  .card { padding: 28px 34px 56px; }
+}
+@media (max-width: 439px) {
+  .progress-row { flex-wrap: nowrap; gap: 6px; font-size: .76rem; }
+  .progress-row .back { padding: 4px 8px; }
+  .status { font-size: .6rem; padding: 4px 7px; white-space: nowrap; }
+  .counter { white-space: nowrap; }
+  .tool-sub { gap: 6px; }
+  .tool-sub .seg button { padding: 3px 7px; }
+  .sub-btns { gap: 6px; }
+  .sub-btns button { padding: 4px 8px; }
+  .wide { display: none; }
+}
+@media (max-width: 339px) { .progress-row { flex-wrap: wrap; } }
+/* Telas muito baixas (celular deitado): a página inteira rola */
+@media (max-height: 560px) {
+  #train { height: auto; min-height: 100dvh; }
+  .card { flex: none; max-height: 70vh; min-height: 190px; }
+  .footer { position: sticky; bottom: 0; background: var(--bg); padding-top: 8px; }
+  .shortcuts { display: none; }
+}
+
+/* Celular deitado: texto à esquerda, controles à direita */
+@media (max-height: 560px) and (min-width: 600px) {
+  #train { height: 100vh; height: 100dvh; min-height: 0; max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 46%, 350px); grid-template-rows: auto auto minmax(min-content, 1fr); gap: 8px 10px; padding: 8px 10px 0; overflow-y: auto; }
+  .progress-head { grid-column: 1 / -1; }
+  .card { grid-column: 1; grid-row: 2 / 4; contain: size; max-height: none; min-height: 0; margin-bottom: 8px; padding: 14px 16px 30px; }
+  .toolbar { grid-column: 2; grid-row: 2; }
+  .footer { grid-column: 2; grid-row: 3; position: static; align-self: end; padding-top: 0; }
+  .tool-main button { font-size: .74rem; }
+  .tool-sub { gap: 6px; }
+  .tool-sub .seg button { padding: 3px 7px; }
+  .sub-btns { gap: 6px; }
+  .sub-btns button { padding: 4px 8px; }
+  .wide { display: none; }
+  .tool-main button { min-height: 40px; padding: 3px; }
+  .tool-sub { flex-wrap: nowrap; }
+  .footer { gap: 5px; padding-bottom: 8px; }
+  .typing { gap: 2px; }
+  .typing .input { padding: 7px 10px; }
+  .typing .seg button { padding: 3px 7px; }
+  .feedback { font-size: .72rem; line-height: 1.3; }
+  .secondary button { min-height: 38px; }
+  #nextBtn { min-height: 44px; font-size: 1rem; }
+}
+
+/* ===================== Celebração e toast ===================== */
+dialog { margin: auto; width: min(420px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow-y: auto; overflow-x: hidden; background: var(--surface); color: var(--text); border: 1px solid var(--primary-2); border-radius: 20px; padding: 26px 20px 20px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+dialog[open] { animation: reveal .35s ease; }
+dialog::backdrop { background: rgba(4,6,12,.75); backdrop-filter: blur(3px); }
+dialog h2 { font-size: 1.45rem; }
+dialog > p { color: var(--muted); font-size: .9rem; }
+.trophy { font-size: 3rem; line-height: 1.2; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
+.stats div { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+.stats dt { font-size: .72rem; color: var(--muted); }
+.stats dd { font-size: 1.3rem; font-weight: 750; color: var(--cyan); font-variant-numeric: tabular-nums; }
+.dialog-actions { display: grid; gap: 8px; }
+.confetti { position: fixed; top: -12px; width: 8px; height: 13px; border-radius: 2px; pointer-events: none; z-index: 60; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: .2; } }
+#toast { position: fixed; left: 50%; top: 14px; transform: translate(-50%, -20px); width: max-content; max-width: calc(100vw - 28px); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 12px; padding: 10px 16px; font-size: .85rem; opacity: 0; pointer-events: none; transition: .25s; z-index: 50; text-align: center; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== Setup ===================== -->
+<main id="setup">
+  <header class="hero">
+    <h1>Treinador de Memorização</h1>
+    <p>Cole um texto ou discurso, esconda as palavras e recupere uma a uma, ouvindo a pronúncia no idioma original.</p>
+  </header>
+
+  <div class="setup-grid">
+    <form class="panel" id="setupForm" novalidate>
+      <label class="field">
+        <span>Título</span>
+        <input class="input" id="titleInput" maxlength="140" placeholder="WHAT IS AN ALGORITHM?" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Idioma do texto</span>
+        <select class="input" id="langInput">
+          <option value="en-US">Inglês (EUA) — en-US</option>
+          <option value="en-GB">Inglês (Reino Unido) — en-GB</option>
+          <option value="pt-BR">Português (Brasil) — pt-BR</option>
+          <option value="es-ES">Espanhol (Espanha) — es-ES</option>
+          <option value="fr-FR">Francês — fr-FR</option>
+          <option value="de-DE">Alemão — de-DE</option>
+          <option value="it-IT">Italiano — it-IT</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Texto <em id="wordCount">0 palavras</em></span>
+        <textarea class="input" id="textInput" placeholder="Cole aqui o discurso, artigo ou texto de estudo..."></textarea>
+      </label>
+      <div class="actions">
+        <button type="submit" class="btn-primary" id="startBtn">Iniciar Treino</button>
+        <button type="button" id="saveBtn">Salvar na biblioteca</button>
+        <button type="button" id="clearBtn">Novo texto</button>
+      </div>
+    </form>
+
+    <div class="side">
+      <section class="panel">
+        <h2>Textos de exemplo</h2>
+        <div class="library" id="examples"></div>
+      </section>
+      <section class="panel">
+        <h2>Meus textos</h2>
+        <div class="library" id="savedList"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- ===================== Treino ===================== -->
+<main id="train" hidden>
+  <header class="progress-head">
+    <div class="progress-row">
+      <button type="button" class="back" id="backBtn">‹ Editar</button>
+      <span class="status" id="status">TREINO ATIVO</span>
+      <span class="counter" id="counter">0 / 0 palavras</span>
+      <span class="percent" id="percent">0%</span>
+    </div>
+    <div class="bar" id="bar" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100"><i id="barFill"></i></div>
+  </header>
+
+  <section class="toolbar" aria-label="Ferramentas de apoio">
+    <div class="tool-main">
+      <button type="button" id="hintBtn" aria-pressed="false">Dica: 1ª Letra (OFF)</button>
+      <button type="button" id="wordBtn">🔊 Ouvir Palavra</button>
+      <button type="button" id="segmentBtn">▶ Ouvir Trecho</button>
+    </div>
+    <div class="tool-sub">
+      <div class="seg" id="rateSeg" role="group" aria-label="Velocidade do áudio">
+        <button type="button" data-v="0.75">0.75x</button>
+        <button type="button" data-v="1">1.0x</button>
+        <button type="button" data-v="1.25">1.25x</button>
+      </div>
+      <div class="sub-btns">
+        <button type="button" id="typingBtn" aria-pressed="false">⌨ <span class="wide">Testar </span>Digitação</button>
+        <button type="button" id="optionsBtn" aria-expanded="false" aria-controls="options">Áudio ▾</button>
+      </div>
+    </div>
+    <div class="options" id="options" hidden>
+      <div class="opt-row">
+        <span>Narrador</span>
+        <div class="seg" id="engineSeg" role="group">
+          <button type="button" data-v="google">Google Tradutor</button>
+          <button type="button" data-v="browser">Navegador</button>
+        </div>
+      </div>
+      <label class="opt-row" id="voiceRow">
+        <span>Voz do navegador</span>
+        <select class="input voice" id="voiceSelect"></select>
+      </label>
+      <p id="engineInfo">Google Tradutor: requer internet e envia ao Google o trecho a ser lido.</p>
+      <div class="opt-row">
+        <span>Ouvir Palavra pronuncia</span>
+        <div class="seg" id="targetSeg" role="group">
+          <button type="button" data-v="last">Última revelada</button>
+          <button type="button" data-v="next">Próxima</button>
+        </div>
+      </div>
+      <div class="opt-row">
+        <span>Ouvir Trecho lê</span>
+        <div class="seg" id="scopeSeg" role="group">
+          <button type="button" data-v="revealed">Tudo revelado</button>
+          <button type="button" data-v="sentence">Frase atual</button>
+        </div>
+      </div>
+    </div>
+    <p class="notice" id="speechNotice" hidden>Este navegador não tem voz própria. O áudio depende do Google Tradutor (requer internet).</p>
+  </section>
+
+  <article class="card" id="card">
+    <h2 id="textTitle"></h2>
+    <div class="text" id="textBody"></div>
+  </article>
+
+  <footer class="footer">
+    <div class="typing" id="typingBox" hidden>
+      <div class="typing-row">
+        <input class="input" id="typeInput" aria-label="Digite a próxima palavra" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+        <div class="seg" id="typeSeg" role="group" aria-label="Tipo de teste">
+          <button type="button" data-v="word">Palavra</button>
+          <button type="button" data-v="initial">Inicial</button>
+        </div>
+      </div>
+      <p class="feedback" id="feedback" aria-live="polite"></p>
+    </div>
+    <button type="button" class="btn-primary" id="nextBtn">+ Próxima Palavra →</button>
+    <div class="secondary">
+      <button type="button" id="prevBtn">← Voltar 1</button>
+      <button type="button" id="phraseBtn">+ Frase &gt;&gt;</button>
+      <button type="button" id="resetBtn">Reiniciar</button>
+    </div>
+    <p class="shortcuts"><kbd>Espaço</kbd> <kbd>→</kbd> próxima · <kbd>⌫</kbd> <kbd>←</kbd> voltar · <kbd>Shift</kbd>+<kbd>→</kbd> frase · <kbd>R</kbd> palavra · <kbd>S</kbd> trecho · <kbd>H</kbd> dica</p>
+  </footer>
+</main>
+
+<dialog id="doneDialog" aria-labelledby="doneTitle">
+  <div class="trophy" aria-hidden="true">🎉</div>
+  <h2 id="doneTitle">Texto concluído!</h2>
+  <p id="doneSub"></p>
+  <dl class="stats">
+    <div><dt>Tempo</dt><dd id="stTime">0:00</dd></div>
+    <div><dt>Palavras</dt><dd id="stWords">0</dd></div>
+    <div><dt>Reveladas por toque</dt><dd id="stClicks">0</dd></div>
+    <div><dt>Precisão na digitação</dt><dd id="stAcc">—</dd></div>
+  </dl>
+  <div class="dialog-actions">
+    <button type="button" class="btn-primary" id="againBtn">Repetir treino</button>
+    <button type="button" id="reviewBtn" autofocus>Ver texto completo</button>
+    <button type="button" id="otherBtn">Escolher outro texto</button>
+  </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ===================== Utilidades ===================== */
+const $ = (id) => document.getElementById(id);
+const el = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const plural = (n) => `${n} ${n === 1 ? 'palavra' : 'palavras'}`;
+
+let toastTimer;
+function toast(message) {
+  const t = $('toast');
+  t.textContent = message;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/** Confirmação rápida: o primeiro clique arma o botão, o segundo executa. */
+function confirmClick(button, label, action) {
+  if (button.dataset.armed) {
+    clearTimeout(Number(button.dataset.armed));
+    disarm(button);
+    action();
+    return;
+  }
+  button.dataset.label = button.textContent;
+  button.textContent = label;
+  button.classList.add('btn-danger');
+  button.dataset.armed = String(setTimeout(() => disarm(button), 3000));
+}
+function disarm(button) {
+  if (!button.dataset.armed) return;
+  clearTimeout(Number(button.dataset.armed));
+  button.textContent = button.dataset.label;
+  button.classList.remove('btn-danger');
+  delete button.dataset.armed;
+}
+
+/* ===================== Persistência ===================== */
+const Store = {
+  prefix: 'memotrainer:',
+  warned: false,
+  get(key, fallback) {
+    try {
+      const raw = localStorage.getItem(this.prefix + key);
+      return raw === null ? fallback : (JSON.parse(raw) ?? fallback);
+    } catch { return fallback; }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(this.prefix + key, JSON.stringify(value));
+      return true;
+    } catch {
+      if (!this.warned) toast('Não foi possível salvar: armazenamento cheio ou bloqueado.');
+      this.warned = true;
+      return false;
+    }
+  }
+};
+
+const DEFAULT_PREFS = { rate: 1, lang: 'en-US', hint: false, typing: false, typeMode: 'word', scope: 'revealed', target: 'last', engine: 'google', voices: {} };
+const prefs = { ...DEFAULT_PREFS, ...Store.get('prefs', {}) };
+const savePrefs = () => Store.set('prefs', prefs);
+
+/* ===================== Exemplos ===================== */
+const EXAMPLES = [
+  {
+    title: 'WHAT IS AN ALGORITHM?', lang: 'en-US',
+    body: "An algorithm is a step-by-step procedure for solving a problem. You don't need a computer to use one: a recipe, for example, is an algorithm too.\n\nGood algorithms are clear, finite and efficient. Each step must be well-defined, and the process has to end. What makes one solution better than another? Usually, it's the time and memory it requires."
+  },
+  {
+    title: 'Apresentação pessoal', lang: 'pt-BR',
+    body: 'Boa noite a todos. Hoje quero falar sobre um hábito simples: estudar um pouco todos os dias.\n\nNão é preciso passar horas diante dos livros. O que realmente faz diferença é a constância. Quem pratica com frequência aprende mais, esquece menos e ganha confiança para falar em público.'
+  },
+  {
+    title: 'Mi rutina de estudio', lang: 'es-ES',
+    body: 'Cada mañana dedico veinte minutos a estudiar idiomas. Primero escucho un texto corto y después lo repito en voz alta.\n\n¿Es difícil al principio? Sí, un poco. Sin embargo, con paciencia y práctica, las palabras nuevas empiezan a sentirse familiares.'
+  }
+];
+
+/* ===================== Tokenização ===================== */
+const L = '[\\p{L}\\p{N}\\p{M}]';
+const WORD_RE = new RegExp(
+  '\\p{L}(?:\\.\\p{L})+(?=\\.)' +                      // siglas: e.g.  U.S.A.
+  `|${L}+(?:(?:['’\\-‐‑]|(?<=\\p{N})[.,:](?=\\p{N}))${L}+)*`, // don't, well-known, 3.14
+  'gu'
+);
+const END_RE = /[.!?…。！？]/u;
+const ABBREVIATIONS = new Set(['mr', 'mrs', 'ms', 'dr', 'dra', 'prof', 'profa', 'sr', 'sra', 'srta', 'jr', 'st', 'vs']);
+
+const isAbbreviation = (word, after) =>
+  after.startsWith('.') && !after.startsWith('..') &&
+  (word.includes('.') && /\p{L}/u.test(word) ||
+   ABBREVIATIONS.has(word.toLowerCase()) ||
+   (/^\p{Lu}$/u.test(word) && word !== 'I'));
+
+const normalizeBody = (s) => s.replace(/\r\n?/g, '\n').replace(/­/g, '').trim();
+
+/**
+ * Converte o texto em parágrafos > linhas > blocos (sem espaço) > partes.
+ * Cada palavra guarda a pontuação vizinha e o índice da sua frase.
+ */
+function tokenize(body) {
+  const words = [];
+  let sentence = 0;
+  let sentenceOpen = false;
+  const closeSentence = () => { if (sentenceOpen) { sentence++; sentenceOpen = false; } };
+
+  const paragraphs = normalizeBody(body).split(/\n[^\S\n]*\n\s*/).map((paragraph) => {
+    const lines = paragraph.split('\n').map((line) =>
+      line.split(/\s+/u).filter(Boolean).map((chunk) => {
+        const matches = [...chunk.matchAll(WORD_RE)];
+        if (!matches.length) {
+          const prev = words[words.length - 1];
+          if (prev) prev.trail += ' ' + chunk;
+          if (END_RE.test(chunk)) closeSentence();
+          return [{ text: chunk }];
+        }
+        const parts = [];
+        if (matches[0].index > 0) parts.push({ text: chunk.slice(0, matches[0].index) });
+        matches.forEach((m, k) => {
+          const end = m.index + m[0].length;
+          const after = chunk.slice(end, k + 1 < matches.length ? matches[k + 1].index : chunk.length);
+          const word = { text: m[0], lead: k === 0 ? chunk.slice(0, m.index) : '', trail: after, sentence };
+          sentenceOpen = true;
+          parts.push({ word: words.length });
+          words.push(word);
+          if (after) parts.push({ text: after });
+          if (END_RE.test(after) && !isAbbreviation(m[0], after)) closeSentence();
+        });
+        return parts;
+      })
+    );
+    closeSentence();
+    return lines;
+  });
+  return { paragraphs, words };
+}
+
+const countWords = (text) => (text.match(WORD_RE) || []).length;
+
+function maskFor(word, withHint) {
+  let first = true;
+  let out = '';
+  let hint = '';
+  for (const char of word) {
+    if (/\p{M}/u.test(char)) continue;
+    if (/[\p{L}\p{N}]/u.test(char)) {
+      if (first && withHint) hint = char; else out += '•';
+      first = false;
+    } else out += char; // apóstrofos, hífens e separadores continuam visíveis
+  }
+  return { hint, out };
+}
+
+const hashText = (s) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return `${(h >>> 0).toString(36)}-${s.length}`;
+};
+
+/* ===================== Estado da sessão ===================== */
+let session = null;   // { title, body, lang, key, words, order, revealed, ... }
+let wordEls = [];
+let timerStart = null;
+let saveTimer;
+
+function loadProgress(key, total) {
+  const data = Store.get('progress', {})[key] || {};
+  const order = [...new Set(Array.isArray(data.order) ? data.order : [])]
+    .filter((i) => Number.isInteger(i) && i >= 0 && i < total);
+  const num = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+  return { order, elapsed: num(data.elapsed), clicks: num(data.clicks), hits: num(data.hits), misses: num(data.misses) };
+}
+
+function saveProgress() {
+  if (!session) return;
+  const all = Store.get('progress', {});
+  const { order, clicks, hits, misses } = session;
+  all[session.key] = { order, clicks, hits, misses, elapsed: elapsedNow(), at: Date.now() };
+  const trimmed = Object.entries(all).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 40);
+  Store.set('progress', Object.fromEntries(trimmed));
+}
+const queueSave = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveProgress, 200); };
+
+/* ---------- Cronômetro ---------- */
+const elapsedNow = () => session.elapsed + (timerStart === null ? 0 : performance.now() - timerStart);
+function syncTimer() {
+  if (!session) return;
+  const shouldRun = !$('train').hidden && !document.hidden && !isComplete();
+  if (shouldRun && timerStart === null) timerStart = performance.now();
+  if (!shouldRun && timerStart !== null) {
+    session.elapsed += performance.now() - timerStart;
+    timerStart = null;
+  }
+}
+const formatTime = (ms) => {
+  const s = Math.round(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+};
+
+/* ===================== Renderização ===================== */
+function renderText(paragraphs) {
+  const root = $('textBody');
+  root.textContent = '';
+  root.lang = session.lang;
+  $('textTitle').textContent = session.title;
+  wordEls = [];
+
+  for (const lines of paragraphs) {
+    const p = el('p');
+    lines.forEach((chunks, li) => {
+      if (li) p.append(el('br'));
+      chunks.forEach((parts, ci) => {
+        if (ci) p.append(' ');
+        const length = parts.reduce((n, x) => n + (x.text ?? session.words[x.word].text).length, 0);
+        const chunk = el('span', length > 18 ? 'chunk long' : 'chunk');
+        parts.forEach((part) => {
+          if (part.text !== undefined) {
+            chunk.append(el('span', 'punct', part.text));
+            if (/[—–/]/.test(part.text)) chunk.append(el('wbr'));
+            return;
+          }
+          const button = el('button', 'w');
+          button.type = 'button';
+          button.dataset.i = part.word;
+          button.append(el('span', 'real', session.words[part.word].text), el('span', 'mask'));
+          button.lastChild.setAttribute('aria-hidden', 'true');
+          wordEls[part.word] = button;
+          chunk.append(button);
+        });
+        p.append(chunk);
+      });
+    });
+    root.append(p);
+  }
+  paintMasks();
+  wordEls.forEach((_, i) => paintWord(i));
+}
+
+function paintMasks() {
+  wordEls.forEach((button, i) => {
+    const { hint, out } = maskFor(session.words[i].text, prefs.hint);
+    const mask = button.lastChild;
+    mask.textContent = out;
+    if (hint) mask.prepend(el('b', '', hint));
+    labelWord(i);
+  });
+}
+
+function labelWord(i) {
+  const button = wordEls[i];
+  if (session.revealed[i]) { button.removeAttribute('aria-label'); button.title = 'Ouvir esta palavra'; return; }
+  const letters = (session.words[i].text.match(/[\p{L}\p{N}]/gu) || []).length;
+  button.setAttribute('aria-label', `Revelar palavra oculta de ${letters} ${letters === 1 ? 'letra' : 'letras'}`);
+  button.removeAttribute('title');
+}
+
+function paintWord(i, animate = false) {
+  const button = wordEls[i];
+  button.classList.toggle('hide', !session.revealed[i]);
+  button.classList.remove('reveal', 'ok', 'bad');
+  if (animate) button.classList.add('reveal');
+  labelWord(i);
+}
+
+const nextHidden = () => session.revealed.indexOf(false);
+const lastRevealed = () => (session.order.length ? session.order[session.order.length - 1] : -1);
+const isComplete = () => session.words.length > 0 && session.order.length === session.words.length;
+
+function updateUI() {
+  const total = session.words.length;
+  const done = session.order.length;
+  const pct = isComplete() ? 100 : Math.floor((done / total) * 100);
+  $('counter').textContent = `${done} / ${total} palavras`;
+  $('percent').textContent = `${pct}%`;
+  $('barFill').style.width = `${(done / total) * 100}%`;
+  $('bar').setAttribute('aria-valuenow', pct);
+  const status = $('status');
+  status.textContent = isComplete() ? 'CONCLUÍDO' : 'TREINO ATIVO';
+  status.classList.toggle('done', isComplete());
+  $('nextBtn').disabled = $('phraseBtn').disabled = isComplete();
+  $('prevBtn').disabled = $('resetBtn').disabled = done === 0;
+  $('typeInput').disabled = isComplete();
+  $('typeInput').placeholder = isComplete() ? 'Texto concluído'
+    : prefs.typeMode === 'initial' ? 'Digite a 1ª letra' : 'Próxima palavra…';
+  document.querySelector('.w.next')?.classList.remove('next');
+  const n = nextHidden();
+  if (n >= 0) wordEls[n].classList.add('next');
+}
+
+/** Rola o card (ou a página, em telas baixas) para acompanhar a palavra. */
+function follow(i) {
+  const target = wordEls[i];
+  if (!target) return;
+  const card = $('card');
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  if (card.scrollHeight <= card.clientHeight + 1) return;
+  const box = card.getBoundingClientRect();
+  const rect = target.getBoundingClientRect();
+  if (rect.top < box.top + box.height * 0.15 || rect.bottom > box.top + box.height * 0.7) {
+    card.scrollTo({ top: card.scrollTop + rect.top - box.top - box.height * 0.4, behavior });
+  }
+}
+
+/* ===================== Ações do treino ===================== */
+function reveal(indices, { anchor } = {}) {
+  syncTimer();
+  const fresh = indices.filter((i) => i >= 0 && !session.revealed[i]);
+  if (!fresh.length) return;
+  fresh.forEach((i, k) => {
+    session.revealed[i] = true;
+    session.order.push(i);
+    paintWord(i, true);
+    wordEls[i].firstChild.style.animationDelay = `${Math.min(k * 25, 500)}ms`;
+    wordEls[i].firstChild.style.animationFillMode = 'backwards';
+  });
+  updateUI();
+  follow(anchor ?? fresh[fresh.length - 1]);
+  if (isComplete()) { syncTimer(); celebrate(); }
+  queueSave();
+}
+
+const revealNext = () => reveal([nextHidden()]);
+
+function revealSentence() {
+  const n = nextHidden();
+  if (n < 0) return;
+  const id = session.words[n].sentence;
+  reveal(session.words.map((w, i) => (w.sentence === id ? i : -1)));
+}
+
+function stepBack() {
+  if (!session.order.length) return;
+  Speech.stop();
+  const i = session.order.pop();
+  session.revealed[i] = false;
+  paintWord(i);
+  syncTimer();
+  updateUI();
+  follow(i);
+  queueSave();
+}
+
+function resetSession() {
+  Speech.stop();
+  syncTimer();
+  Object.assign(session, { order: [], elapsed: 0, clicks: 0, hits: 0, misses: 0 });
+  timerStart = null;
+  session.revealed.fill(false);
+  wordEls.forEach((_, i) => paintWord(i));
+  $('typeInput').value = '';
+  setFeedback('');
+  syncTimer();
+  updateUI();
+  $('card').scrollTo({ top: 0 });
+  saveProgress();
+}
+
+/* ===================== Celebração ===================== */
+function celebrate() {
+  const attempts = session.hits + session.misses;
+  $('doneSub').textContent = session.title;
+  $('stTime').textContent = formatTime(elapsedNow());
+  $('stWords').textContent = session.words.length;
+  $('stClicks').textContent = session.clicks;
+  $('stAcc').textContent = attempts ? `${Math.round((session.hits / attempts) * 100)}%` : '—';
+  const dialog = $('doneDialog');
+  if (dialog.open) return;
+  if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#6366F1', '#38BDF8', '#34D399', '#FBBF24', '#F9FAFB'];
+  for (let i = 0; i < 70; i++) {
+    const piece = el('i', 'confetti');
+    piece.style.left = `${Math.random() * 98}vw`;
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDuration = `${1.8 + Math.random() * 1.8}s`;
+    piece.style.animationDelay = `${Math.random() * 0.5}s`;
+    piece.addEventListener('animationend', () => piece.remove());
+    dialog.append(piece);
+  }
+}
+function closeDialog() {
+  const dialog = $('doneDialog');
+  dialog.querySelectorAll('.confetti').forEach((c) => c.remove());
+  if (!dialog.open) return;
+  if (dialog.close) dialog.close(); else dialog.removeAttribute('open');
+}
+
+/* ===================== Voz (Web Speech API) ===================== */
+const Speech = {
+  supported: 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window,
+  voices: [],
+  run: 0,          // invalida callbacks de leituras canceladas
+  active: null,    // 'word' | 'segment'
+  current: null,   // referência mantida para evitar coleta de lixo no Chrome
+  timers: [],
+  startTimer: null,
+
+  player: new Audio(),
+  frame: 0,
+
+  init() {
+    if (!this.supported) {
+      $('speechNotice').hidden = false;
+      $('engineSeg').querySelector('[data-v="browser"]').disabled = true;
+      prefs.engine = 'google';
+      return;
+    }
+    const refresh = () => { this.voices = speechSynthesis.getVoices(); this.paintVoices(); };
+    refresh();
+    speechSynthesis.addEventListener?.('voiceschanged', refresh);
+  },
+
+  /** Vozes do idioma, com as do Google primeiro e depois as do sotaque exato. */
+  voicesFor(lang) {
+    const clean = (v) => v.lang.replace('_', '-').toLowerCase();
+    const wanted = lang.toLowerCase();
+    const score = (v) => (clean(v) === wanted ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+    return this.voices.filter((v) => clean(v).startsWith(wanted.slice(0, 2))).sort((a, b) => score(b) - score(a));
+  },
+
+  pickVoice(lang) {
+    const pool = this.voicesFor(lang);
+    return pool.find((v) => v.voiceURI === prefs.voices?.[lang]) || pool[0] || null;
+  },
+
+  paintVoices() {
+    $('voiceRow').hidden = prefs.engine !== 'browser';
+    $('engineInfo').hidden = prefs.engine !== 'google';
+    if (!session) return;
+    const pool = this.voicesFor(session.lang);
+    const select = $('voiceSelect');
+    select.replaceChildren(...(pool.length
+      ? pool.map((v) => new Option(`${v.name} (${v.lang})`, v.voiceURI))
+      : [new Option('Padrão do sistema', '')]));
+    select.value = this.pickVoice(session.lang)?.voiceURI ?? '';
+  },
+
+  clearHighlight() {
+    cancelAnimationFrame(this.frame);
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
+    clearTimeout(this.startTimer);
+    document.querySelectorAll('.w.said').forEach((n) => n.classList.remove('said'));
+  },
+
+  highlight(i) {
+    document.querySelectorAll('.w.said').forEach((n) => n.classList.remove('said'));
+    wordEls[i]?.classList.add('said');
+    follow(i);
+  },
+
+  stop() {
+    this.run++;
+    this.clearHighlight();
+    this.active = null;
+    this.current = null;
+    if (this.supported) speechSynthesis.cancel();
+    this.silencePlayer();
+    this.paintButtons();
+  },
+
+  paintButtons() {
+    const segment = this.active === 'segment';
+    $('segmentBtn').textContent = segment ? '■ Parar' : '▶ Ouvir Trecho';
+    $('segmentBtn').classList.toggle('speaking', segment);
+    $('wordBtn').classList.toggle('speaking', this.active === 'word');
+  },
+
+  silencePlayer() {
+    const a = this.player;
+    a.onplaying = a.onended = a.onerror = null;
+    if (!a.getAttribute('src')) return;
+    a.pause();
+    a.removeAttribute('src');
+    a.load();
+  },
+
+  /** Monta o texto de um enunciado e a posição de cada palavra nele. */
+  compose(indices, kind) {
+    let text = '';
+    const ranges = indices.map((i, k) => {
+      const w = session.words[i];
+      const gap = k > 0 && indices[k - 1] !== i - 1; // pausa entre palavras não contíguas
+      if (k) text += gap && !/[.,;:!?…]\s*$/.test(text) ? ', ' : ' ';
+      if (kind === 'segment') text += w.lead;
+      const start = text.length;
+      text += w.text;
+      const end = text.length;
+      if (kind === 'segment') text += w.trail;
+      return { i, start, end };
+    });
+    return { text, ranges };
+  },
+
+  /** queue: lista de listas de índices; cada lista vira um enunciado curto. */
+  speak(queue, kind) {
+    const busy = this.supported && (speechSynthesis.speaking || speechSynthesis.pending);
+    this.stop();
+    this.active = kind;
+    this.paintButtons();
+    if (prefs.engine === 'google') this.playGoogle(queue, kind, 0, this.run);
+    else this.playBrowser(queue, kind, 0, this.run, busy);
+  },
+
+  /** Áudio do Google Tradutor (endpoint não oficial); se falhar, usa a voz do navegador. */
+  playGoogle(queue, kind, q, run) {
+    if (run !== this.run) return;
+    if (q >= queue.length) { this.stop(); return; }
+    const { text, ranges } = this.compose(queue[q], kind);
+    const a = this.player;
+    let failed = false;
+    const fail = () => {
+      if (failed || run !== this.run) return;
+      failed = true;
+      this.clearHighlight();
+      this.silencePlayer();
+      if (!this.supported) { this.stop(); toast('Não foi possível carregar o áudio do Google Tradutor.'); return; }
+      toast('Google Tradutor indisponível. Usando a voz do navegador.');
+      this.playBrowser(queue, kind, q, run, false);
+    };
+
+    // Sem evento por palavra: o destaque é proporcional à duração do áudio
+    const weights = ranges.map((x) => x.end - x.start + 2 +
+      (/[.!?…]/.test(session.words[x.i].trail) ? 7 : /[,;:—]/.test(session.words[x.i].trail) ? 4 : 0));
+    const total = weights.reduce((n, w) => n + w, 0);
+    let shown = -1;
+    const follow_ = () => {
+      if (run !== this.run || failed) return;
+      const length = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : total * 0.075;
+      let rest = (a.currentTime / length) * total;
+      let k = 0;
+      while (k < weights.length - 1 && rest >= weights[k]) rest -= weights[k++];
+      if (k !== shown) { shown = k; this.highlight(ranges[k].i); }
+      this.frame = requestAnimationFrame(follow_);
+    };
+
+    a.onplaying = () => {
+      clearTimeout(this.startTimer);
+      cancelAnimationFrame(this.frame);
+      follow_();
+    };
+    a.onended = () => {
+      if (run !== this.run) return;
+      this.clearHighlight();
+      this.playGoogle(queue, kind, q + 1, run);
+    };
+    a.onerror = fail;
+    const query = text.slice(0, 200);
+    a.src = 'https://translate.google.com/translate_tts?' + new URLSearchParams({
+      ie: 'UTF-8', client: 'tw-ob', tl: session.lang, q: query, textlen: query.length
+    });
+    a.defaultPlaybackRate = a.playbackRate = prefs.rate;
+    this.startTimer = setTimeout(fail, 7000);
+    a.play()?.catch((error) => { if (error.name !== 'AbortError') fail(); });
+  },
+
+  playBrowser(queue, kind, from, run, busy) {
+    if (!this.supported) { this.stop(); toast('Síntese de voz indisponível neste navegador.'); return; }
+    const lang = session.lang;
+
+    const play = (q) => {
+      if (run !== this.run) return;
+      if (q >= queue.length) { this.stop(); return; }
+      const { text, ranges } = this.compose(queue[q], kind);
+
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      const voice = this.pickVoice(lang);
+      if (voice) u.voice = voice;
+      u.rate = prefs.rate;
+      let gotBoundary = false;
+
+      u.onstart = () => {
+        if (run !== this.run) return;
+        this.highlight(ranges[0].i);
+        // Algumas vozes não emitem "boundary": estima o destaque pelo tamanho das palavras
+        this.startTimer = setTimeout(() => {
+          if (gotBoundary || run !== this.run) return;
+          let at = 0;
+          ranges.forEach((r) => {
+            if (at >= 900) this.timers.push(setTimeout(() => this.highlight(r.i), at - 900));
+            else this.highlight(r.i);
+            at += (180 + (r.end - r.start) * 65) / prefs.rate;
+          });
+        }, 900);
+      };
+      u.onboundary = (e) => {
+        if (run !== this.run || (e.name && e.name !== 'word')) return;
+        if (!gotBoundary) { gotBoundary = true; this.timers.forEach(clearTimeout); this.timers = []; clearTimeout(this.startTimer); }
+        let hit = ranges[0];
+        for (const r of ranges) if (r.start - session.words[r.i].lead.length <= e.charIndex) hit = r;
+        this.highlight(hit.i);
+      };
+      u.onend = () => {
+        if (run !== this.run) return;
+        this.clearHighlight();
+        play(q + 1);
+      };
+      u.onerror = (e) => {
+        if (run !== this.run || e.error === 'interrupted' || e.error === 'canceled') return;
+        this.stop();
+        toast(e.error === 'language-unavailable' || e.error === 'voice-unavailable'
+          ? `Nenhuma voz instalada para ${lang}.`
+          : 'Não foi possível reproduzir o áudio.');
+      };
+      this.current = u;
+      speechSynthesis.resume();
+      speechSynthesis.speak(u);
+    };
+
+    // Chrome pode descartar um speak() imediatamente após cancel()
+    if (busy) setTimeout(() => play(from), 80); else play(from);
+  }
+};
+
+function speakWord(index) {
+  let i = index;
+  if (i === undefined) {
+    const last = lastRevealed();
+    const next = nextHidden();
+    i = prefs.target === 'next' ? (next >= 0 ? next : last) : (last >= 0 ? last : next);
+  }
+  Speech.speak([[i]], 'word');
+}
+
+function toggleSegment() {
+  if (Speech.active === 'segment') return Speech.stop();
+  let indices;
+  if (prefs.scope === 'sentence') {
+    const anchor = lastRevealed() >= 0 ? lastRevealed() : 0;
+    const id = session.words[anchor].sentence;
+    indices = session.words.map((_, i) => i).filter((i) => session.words[i].sentence === id);
+  } else {
+    indices = session.words.map((_, i) => i).filter((i) => session.revealed[i]);
+  }
+  if (!indices.length) return toast('Revele pelo menos uma palavra para ouvir o trecho.');
+  // Um enunciado por frase (com limite de tamanho) evita cortes em leituras longas
+  const queue = [];
+  indices.forEach((i) => {
+    const group = queue[queue.length - 1];
+    if (group && session.words[group[0]].sentence === session.words[i].sentence &&
+        Speech.compose([...group, i], 'segment').text.length <= 180) group.push(i);
+    else queue.push([i]);
+  });
+  Speech.speak(queue, 'segment');
+}
+
+/* ===================== Modo digitação ===================== */
+const normalizeAnswer = (s) => s.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+function setFeedback(message, kind = '') {
+  const f = $('feedback');
+  f.textContent = message;
+  f.className = `feedback ${kind}`;
+  const input = $('typeInput');
+  input.classList.remove('ok', 'bad');
+  if (kind) { void input.offsetWidth; input.classList.add(kind); }
+}
+
+function checkAnswer() {
+  const input = $('typeInput');
+  const typed = normalizeAnswer(input.value);
+  const i = nextHidden();
+  if (!typed || i < 0) return;
+  const raw = session.words[i].text;
+  const target = normalizeAnswer(raw);
+  const initial = Array.from(target)[0];
+  const asInitial = prefs.typeMode === 'initial' || Array.from(typed).length === 1;
+  const correct = typed === target || (asInitial && typed === initial);
+  input.value = '';
+  if (correct) {
+    session.hits++;
+    setFeedback(`✓ Correto: ${raw}`, 'ok');
+    reveal([i]);
+    wordEls[i].classList.add('ok');
+  } else {
+    session.misses++;
+    setFeedback('✗ Ainda não. Tente de novo ou toque na palavra.', 'bad');
+    const target_ = wordEls[i];
+    target_.classList.remove('bad');
+    void target_.offsetWidth;
+    target_.classList.add('bad');
+    follow(i);
+    queueSave();
+  }
+}
+
+function onTyping(event) {
+  if (event.isComposing) return;
+  const input = $('typeInput');
+  const value = input.value;
+  const i = nextHidden();
+  if (i < 0) return;
+  if (!value.trim()) { input.value = ''; return; }
+  const typed = normalizeAnswer(value);
+  const target = normalizeAnswer(session.words[i].text);
+  input.classList.remove('ok', 'bad');
+  if (prefs.typeMode === 'initial') { if (typed) checkAnswer(); return; }
+  if (typed === target) { checkAnswer(); return; }
+  if (/\s$/.test(value)) {
+    // Em compostos ("well-known"), o espaço pode separar as partes
+    const compound = /[-‐‑]/.test(session.words[i].text) && typed.length > 1 && target.startsWith(typed);
+    if (!compound) checkAnswer();
+  }
+}
+
+/* ===================== Preferências na interface ===================== */
+function paintPrefs() {
+  $('hintBtn').textContent = `Dica: 1ª Letra (${prefs.hint ? 'ON' : 'OFF'})`;
+  $('hintBtn').setAttribute('aria-pressed', prefs.hint);
+  $('typingBtn').setAttribute('aria-pressed', prefs.typing);
+  $('typingBox').hidden = !prefs.typing;
+  const groups = { engineSeg: prefs.engine, rateSeg: prefs.rate, targetSeg: prefs.target, scopeSeg: prefs.scope, typeSeg: prefs.typeMode };
+  for (const [id, value] of Object.entries(groups)) {
+    $(id).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === String(value)));
+  }
+}
+
+function toggleHint() {
+  prefs.hint = !prefs.hint;
+  savePrefs();
+  paintPrefs();
+  paintMasks();
+}
+
+function bindSegment(id, key, parse = String) {
+  $(id).addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    prefs[key] = parse(button.dataset.v);
+    savePrefs();
+    paintPrefs();
+    if (Speech.active) Speech.stop();
+    if (key === 'engine') Speech.paintVoices();
+    if (key === 'typeMode') { $('typeInput').value = ''; setFeedback(''); updateUI(); $('typeInput').focus(); }
+  });
+}
+
+/* ===================== Navegação entre telas ===================== */
+function openTraining({ title, body, lang }) {
+  const clean = normalizeBody(body);
+  const { paragraphs, words } = tokenize(clean);
+  if (!words.length) {
+    toast('Cole um texto com pelo menos uma palavra.');
+    $('textInput').focus();
+    return false;
+  }
+  const key = hashText(clean);
+  const progress = loadProgress(key, words.length);
+  const revealed = new Array(words.length).fill(false);
+  progress.order.forEach((i) => { revealed[i] = true; });
+  session = { title: title.trim() || 'Sem título', body: clean, lang, key, words, revealed, ...progress };
+  timerStart = null;
+  Store.set('current', { title: session.title, body: clean, lang });
+  Store.set('view', 'train');
+  $('setup').hidden = true;
+  $('train').hidden = false;
+  window.scrollTo(0, 0);
+  $('typeInput').value = '';
+  setFeedback('');
+  renderText(paragraphs);
+  Speech.paintVoices();
+  updateUI();
+  syncTimer();
+  $('card').scrollTop = 0;
+  if (lastRevealed() >= 0 && !isComplete()) requestAnimationFrame(() => follow(lastRevealed()));
+  document.activeElement?.blur();
+  return true;
+}
+
+function openSetup() {
+  Speech.stop();
+  closeDialog();
+  $('train').hidden = true;
+  $('setup').hidden = false;
+  syncTimer();
+  saveProgress();
+  Store.set('view', 'setup');
+  renderLibrary();
+  updateDraftInfo();
+  window.scrollTo(0, 0);
+}
+
+/* ===================== Setup e biblioteca ===================== */
+let editingId = null;
+
+const readForm = () => ({ title: $('titleInput').value, body: $('textInput').value, lang: $('langInput').value });
+
+function fillForm({ title = '', body = '', lang = prefs.lang, id = null }) {
+  $('titleInput').value = title;
+  $('textInput').value = body;
+  $('langInput').value = lang;
+  if ($('langInput').selectedIndex < 0) $('langInput').value = DEFAULT_PREFS.lang;
+  editingId = id;
+  saveDraft();
+}
+
+function saveDraft() {
+  Store.set('draft', { ...readForm(), id: editingId });
+  prefs.lang = $('langInput').value;
+  savePrefs();
+  updateDraftInfo();
+}
+
+function updateDraftInfo() {
+  const body = normalizeBody($('textInput').value);
+  const total = countWords(body);
+  $('wordCount').textContent = plural(total);
+  const done = total ? loadProgress(hashText(body), total).order.length : 0;
+  $('startBtn').textContent = done > 0 && done < total ? `Continuar Treino (${done}/${total})` : 'Iniciar Treino';
+}
+
+const getSaved = () => {
+  const list = Store.get('library', []);
+  return Array.isArray(list) ? list.filter((t) => t && typeof t.body === 'string') : [];
+};
+
+function libraryItem(item, onDelete) {
+  const row = el('div', 'item');
+  const load = el('button', 'load');
+  load.type = 'button';
+  const body = normalizeBody(item.body);
+  const total = countWords(body);
+  const done = loadProgress(hashText(body), total).order.length;
+  const pct = total && done ? ` · ${Math.floor((done / total) * 100)}% memorizado` : '';
+  load.append(el('strong', '', item.title || 'Sem título'), el('small', '', `${item.lang} · ${plural(total)}${pct}`));
+  load.addEventListener('click', () => {
+    fillForm(item);
+    toast('Texto carregado.');
+    $('startBtn').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  row.append(load);
+  if (onDelete) {
+    const del = el('button', 'del', '✕');
+    del.type = 'button';
+    del.setAttribute('aria-label', `Excluir ${item.title}`);
+    del.addEventListener('click', () => confirmClick(del, 'Excluir?', onDelete));
+    row.append(del);
+  }
+  return row;
+}
+
+function renderLibrary() {
+  $('examples').replaceChildren(...EXAMPLES.map((item) => libraryItem(item)));
+  const saved = getSaved();
+  $('savedList').replaceChildren(...(saved.length
+    ? saved.map((item) => libraryItem(item, () => {
+        Store.set('library', getSaved().filter((t) => t.id !== item.id));
+        if (editingId === item.id) editingId = null;
+        renderLibrary();
+      }))
+    : [el('p', 'empty', 'Nenhum texto salvo ainda.')]));
+}
+
+function saveToLibrary() {
+  const { title, body, lang } = readForm();
+  if (!countWords(body)) return toast('Escreva um texto antes de salvar.');
+  const name = title.trim() || 'Sem título';
+  const list = getSaved();
+  const existing = list.find((t) => t.id === editingId && t.title === name);
+  const id = existing ? existing.id : `t${Date.now().toString(36)}`;
+  const entry = { id, title: name, body: normalizeBody(body), lang };
+  if (!Store.set('library', [entry, ...list.filter((t) => t.id !== id)])) return toast('Falha ao salvar o texto.');
+  editingId = id;
+  saveDraft();
+  renderLibrary();
+  toast(existing ? 'Texto atualizado.' : 'Texto salvo na biblioteca.');
+}
+
+/* ===================== Eventos ===================== */
+$('setupForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  saveDraft();
+  openTraining(readForm());
+});
+['titleInput', 'textInput', 'langInput'].forEach((id) => $(id).addEventListener('input', saveDraft));
+$('langInput').addEventListener('change', saveDraft);
+$('saveBtn').addEventListener('click', saveToLibrary);
+$('clearBtn').addEventListener('click', () => {
+  const clear = () => { fillForm({}); $('titleInput').focus(); };
+  if ($('textInput').value.trim()) confirmClick($('clearBtn'), 'Limpar campos?', clear); else clear();
+});
+
+$('backBtn').addEventListener('click', openSetup);
+$('nextBtn').addEventListener('click', revealNext);
+$('prevBtn').addEventListener('click', stepBack);
+$('phraseBtn').addEventListener('click', revealSentence);
+$('resetBtn').addEventListener('click', () => confirmClick($('resetBtn'), 'Confirmar?', resetSession));
+$('hintBtn').addEventListener('click', toggleHint);
+$('wordBtn').addEventListener('click', () => speakWord());
+$('segmentBtn').addEventListener('click', toggleSegment);
+$('optionsBtn').addEventListener('click', () => {
+  const open = $('options').hidden;
+  $('options').hidden = !open;
+  $('optionsBtn').setAttribute('aria-expanded', open);
+  $('optionsBtn').textContent = open ? 'Áudio ▴' : 'Áudio ▾';
+});
+$('typingBtn').addEventListener('click', () => {
+  prefs.typing = !prefs.typing;
+  savePrefs();
+  paintPrefs();
+  setFeedback('');
+  if (prefs.typing) $('typeInput').focus();
+});
+bindSegment('engineSeg', 'engine');
+$('voiceSelect').addEventListener('change', (e) => {
+  Speech.stop();
+  prefs.voices = { ...prefs.voices, [session.lang]: e.target.value };
+  savePrefs();
+});
+bindSegment('rateSeg', 'rate', Number);
+bindSegment('targetSeg', 'target');
+bindSegment('scopeSeg', 'scope');
+bindSegment('typeSeg', 'typeMode');
+
+$('textBody').addEventListener('click', (e) => {
+  const button = e.target.closest('.w');
+  if (!button) return;
+  const i = Number(button.dataset.i);
+  if (session.revealed[i]) return speakWord(i);
+  session.clicks++;
+  $('typeInput').value = '';
+  reveal([i]);
+});
+
+$('typeInput').addEventListener('input', onTyping);
+$('typeInput').addEventListener('compositionend', () => onTyping({ isComposing: false }));
+$('typeInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); checkAnswer(); }
+  if (e.key === 'Escape') e.target.blur();
+});
+
+$('againBtn').addEventListener('click', () => { closeDialog(); resetSession(); });
+$('reviewBtn').addEventListener('click', closeDialog);
+$('otherBtn').addEventListener('click', openSetup);
+
+/* ---------- Atalhos de teclado ---------- */
+let tabbing = false; // navegação por Tab: Espaço ativa o botão focado
+document.addEventListener('pointerdown', () => { tabbing = false; });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') { tabbing = true; return; }
+  if ($('train').hidden || $('doneDialog').open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  if (tabbing && e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const actions = {
+    ' ': revealNext,
+    ArrowRight: e.shiftKey ? revealSentence : revealNext,
+    ArrowLeft: stepBack,
+    Backspace: stepBack,
+    r: () => speakWord(),
+    s: toggleSegment,
+    h: toggleHint
+  };
+  if (!actions[key]) return;
+  e.preventDefault();
+  if (e.repeat && ['r', 's', 'h'].includes(key)) return;
+  actions[key]();
+});
+// Impede que o Firefox "clique" no botão focado ao soltar o Espaço
+document.addEventListener('keyup', (e) => {
+  if (e.key === ' ' && !tabbing && !$('train').hidden && !$('doneDialog').open && e.target.tagName === 'BUTTON') e.preventDefault();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!session) return;
+  syncTimer();
+  if (document.hidden) saveProgress();
+});
+window.addEventListener('pagehide', () => {
+  if (session) saveProgress();
+  Speech.stop();
+});
+
+/* ===================== Inicialização ===================== */
+Speech.init();
+paintPrefs();
+const current = Store.get('current', null);
+fillForm(Store.get('draft', null) || current || EXAMPLES[0]);
+renderLibrary();
+if (Store.get('view', 'setup') === 'train' && typeof current?.body === 'string') openTraining(current);
+})();
+</script>
+</body>
+</html>
